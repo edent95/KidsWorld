@@ -280,6 +280,9 @@ footer img{width:180px;margin:0 auto 10px}
 .draw .hint{font-size:13px;opacity:.65;font-weight:520;text-align:center}
 @media (hover:none){.draw .hint .kb{display:none}}
 @media (max-width:520px){.draw .ctrl button{padding:11px 14px;font-size:14px}}
+.draw .snd{position:absolute;top:max(14px,env(safe-area-inset-top,0px));left:14px;height:46px;padding:0 14px;border-radius:99px;border:2px solid rgba(244,237,221,.3);background:rgba(0,0,0,.25);color:#F4EDDD;font:630 14px/1 MiSans,"PingFang SC",system-ui,sans-serif;cursor:pointer;z-index:2;display:flex;align-items:center;gap:6px}
+.draw .snd svg{width:20px;height:20px}
+.draw .snd .off{display:none}.draw .snd[aria-pressed=false] .on{display:none}.draw .snd[aria-pressed=false] .off{display:block}
 </style>
 </head>
 <body>
@@ -351,6 +354,7 @@ footer img{width:180px;margin:0 auto 10px}
   <div class="rays" aria-hidden="true"></div>
   <div class="flash" aria-hidden="true"></div>
   <button class="x" type="button" id="drawClose" aria-label="关闭">✕</button>
+  <button class="snd" type="button" id="drawSnd" aria-pressed="true" aria-label="音效"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg><span id="sndTxt">音效 开</span></button>
   <div class="stage" id="stage">
     <div class="tilt" id="tilt">
       <div class="big" id="big">
@@ -385,6 +389,34 @@ const root=document.documentElement;
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 
+// 音效:全部用 Web Audio 现场合成(没有音档、没有版权问题);第一次点卡片时才建 AudioContext(浏览器要求用户先操作)
+const SFX=(()=>{let ctx=null,master=null,on=true;try{on=localStorage.getItem('kw-sfx')!=='off'}catch(e){}
+ const init=()=>{if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;ctx=new AC();master=ctx.createGain();master.gain.value=.5;master.connect(ctx.destination)}
+   if(ctx.state==='suspended')ctx.resume();return ctx};
+ const noise=(dur)=>{const b=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*dur),ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=ctx.createBufferSource();n.buffer=b;return n};
+ const env=(g,t,a,peak,dec)=>{g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)};
+ const tone=(type,f,t,dur,peak,f2)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);env(g,t,.01,peak,dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05)};
+ const play={
+  // 卡片飞出:带通滤波的噪声由低扫到高
+  whoosh(d=.5){const t=ctx.currentTime,n=noise(d),f=ctx.createBiquadFilter(),g=ctx.createGain();f.type='bandpass';f.Q.value=1.2;
+    f.frequency.setValueAtTime(350,t);f.frequency.exponentialRampToValueAtTime(2600,t+d*.8);env(g,t,d*.35,.5,d*.6);n.connect(f).connect(g).connect(master);n.start(t);n.stop(t+d)},
+  // 蓄力:上升的颤音 + 越来越快的鼓点
+  charge(d=.48){const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain(),lfo=ctx.createOscillator(),lg=ctx.createGain();
+    o.type='triangle';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(880,t+d);
+    lfo.frequency.setValueAtTime(10,t);lfo.frequency.linearRampToValueAtTime(28,t+d);lg.gain.value=.06;lfo.connect(lg).connect(g.gain);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+d*.9);g.gain.exponentialRampToValueAtTime(.0001,t+d+.04);
+    o.connect(g).connect(master);o.start(t);lfo.start(t);o.stop(t+d+.06);lfo.stop(t+d+.06);
+    for(let k=0,x=0;k<8&&x<d;k++,x+=Math.max(.035,.11*Math.pow(.8,k)))tone('sine',140,t+x,.07,.25,70)},
+  // 翻正面:球棒击球的「啪」+ 上行琶音 + 高频闪闪
+  reveal(){const t=ctx.currentTime,n=noise(.08),hp=ctx.createBiquadFilter(),g=ctx.createGain();hp.type='highpass';hp.frequency.value=1800;env(g,t,.003,.9,.07);n.connect(hp).connect(g).connect(master);n.start(t);
+    tone('sine',180,t,.12,.5,60);
+    [1046.5,1318.5,1568,2093].forEach((f,i)=>{tone('triangle',f,t+.05+i*.07,.5,.22);tone('sine',f*2,t+.05+i*.07,.3,.05)});
+    for(let i=0;i<10;i++)tone('sine',3000+Math.random()*2500,t+.35+Math.random()*.6,.12,.05)},
+  // 换一张:短促的扫过
+  swipe(){play.whoosh(.32)}
+ };
+ return{fire(name){if(!on)return;if(!init())return;try{play[name]()}catch(e){}},
+  get on(){return on},set on(v){on=v;try{localStorage.setItem('kw-sfx',v?'on':'off')}catch(e){}if(v)init()}};})();
 // 抽卡大图:点卡片 → 卡从原位飞到中间(翻成背面)→ 蓄力抖动 → 翻正面放光;上一张 / 下一张 / 随机再抽
 (()=>{const dlg=document.getElementById('draw'),big=document.getElementById('big'),flip=document.getElementById('flip'),tilt=document.getElementById('tilt'),
   img=document.getElementById('bigImg'),no=document.getElementById('bigNo'),cap=document.getElementById('drawCap'),
@@ -402,6 +434,7 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
  const reveal=(delay)=>{ // 背面 → 正面
    A(flip,[{transform:'rotateY(180deg)'},{transform:'rotateY(360deg)'}],{duration:760,delay,easing:'cubic-bezier(.3,1.5,.5,1)'});
    const g=gen;setTimeout(()=>{if(g!==gen||!dlg.classList.contains('open'))return;big.classList.remove('glow');dlg.classList.add('lit');
+     SFX.fire('reveal');
      A(flash,[{opacity:0},{opacity:.85,offset:.25},{opacity:0}],{duration:650,fill:'none'});
      A(rays,[{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1)'}],{duration:700,easing:'ease-out',composite:'add'});
      sparks();
@@ -410,19 +443,21 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
    return new Promise(r=>setTimeout(r,delay+780))};
  const show=async(i,from)=>{ // from: DOMRect(从格子飞出)或 'left' / 'right'(换一张)
    stopAll();busy=true;set(i);dlg.classList.remove('lit');rays.style.opacity='';
-   if(reduce){flip.style.transform='none';rays.style.opacity='1';busy=false;return}
+   if(reduce){flip.style.transform='none';rays.style.opacity='1';busy=false;SFX.fire('reveal');return}
    const r=big.getBoundingClientRect();
    if(from instanceof DOMRect){
      const dx=(from.left+from.width/2)-(r.left+r.width/2),dy=(from.top+from.height/2)-(r.top+r.height/2),sc=from.width/r.width;
      A(big,[{transform:`translate(${dx}px,${dy}px) scale(${sc})`},{transform:'translate(0,-30px) scale(1.06) rotate(4deg)',offset:.6},{transform:'none'}],{duration:620,easing:'cubic-bezier(.2,.8,.25,1)'});
      A(flip,[{transform:'rotateY(0deg)'},{transform:'rotateY(180deg)'}],{duration:620,easing:'ease-in-out'});
+     SFX.fire('whoosh');
    }else{
      const sx=from==='left'?-1:1;
      A(big,[{transform:`translate(${sx*60}vw,40px) rotate(${sx*20}deg)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.8,.25,1)'});
      A(flip,[{transform:'rotateY(180deg)'},{transform:'rotateY(180deg)'}],{duration:420});
+     SFX.fire('swipe');
    }
    const t0=from instanceof DOMRect?620:420;
-   const g=gen;setTimeout(()=>{if(g===gen)big.classList.add('glow')},t0);
+   const g=gen;setTimeout(()=>{if(g===gen){big.classList.add('glow');SFX.fire('charge')}},t0);
    A(big,[{transform:'none'},{transform:'rotate(-3deg) scale(1.02)'},{transform:'rotate(3deg) scale(1.03)'},{transform:'rotate(-2deg) scale(1.04)'},{transform:'rotate(2deg) scale(1.04)'},{transform:'none'}],{duration:480,delay:t0,easing:'ease-in-out',composite:'replace',fill:'none'});
    await reveal(t0+480);if(g===gen)busy=false};
  const open=(i,a)=>{opener=a;dlg.hidden=false;dlg.classList.add('open');root.style.overflow='hidden';
@@ -434,11 +469,15 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
  const again=()=>{let j=cur;if(N>1)while(j===cur)j=Math.floor(Math.random()*N);show(j,'right')};
  links.forEach((a,i)=>a.addEventListener('click',e=>{e.preventDefault();open(i,a)}));
  document.getElementById('drawClose').addEventListener('click',close);
+
+ const snd=document.getElementById('drawSnd'),sndTxt=document.getElementById('sndTxt');
+ const paintSnd=()=>{snd.setAttribute('aria-pressed',SFX.on);sndTxt.textContent=SFX.on?'音效 开':'音效 关'};paintSnd();
+ snd.addEventListener('click',()=>{SFX.on=!SFX.on;paintSnd()});
  document.getElementById('drawPrev').addEventListener('click',()=>go(-1));
  document.getElementById('drawNext').addEventListener('click',()=>go(1));
  document.getElementById('drawAgain').addEventListener('click',again);
  dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.classList.contains('stage'))close()});
- big.addEventListener('click',()=>{if(!busy)return;stopAll();busy=false;big.classList.remove('glow');dlg.classList.add('lit');rays.style.opacity='1'});
+ big.addEventListener('click',()=>{if(!busy)return;stopAll();SFX.fire('reveal');busy=false;big.classList.remove('glow');dlg.classList.add('lit');rays.style.opacity='1'});
  document.addEventListener('keydown',e=>{if(dlg.hidden)return;
    if(e.key==='Escape')close();else if(e.key==='ArrowLeft')go(-1);else if(e.key==='ArrowRight')go(1);
    else if(e.key==='Tab'){const f=[...dlg.querySelectorAll('button')],i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});
