@@ -161,15 +161,39 @@ section{padding-block:56px}
 .sign img{height:70px;width:auto}
 .sign span{font-weight:520;color:var(--muted);font-size:15px;line-height:1.4}
 
-/* lineup */
-.lineup{max-width:720px;margin:0 auto;display:grid;gap:14px;padding:0;list-style:none}
-.lineup li{display:grid;grid-template-columns:70px 1fr auto;align-items:center;gap:18px;background:var(--paper);border-radius:18px;padding:18px 22px;box-shadow:var(--shadow)}
-.lineup .no{font:400 44px/1 Graduate,serif;color:var(--red);text-align:center}
-.lineup h3{margin:0;font:700 21px/1.3 MiSans,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
-.lineup h3 small{display:block;font:520 15px MiSans,"PingFang SC","Noto Sans SC",system-ui,sans-serif;color:var(--muted);margin-top:4px}
-.lineup .pos{font:400 13px Graduate,serif;letter-spacing:.12em;border:2px solid var(--ink);border-radius:8px;padding:4px 10px}
-.lineup .note{text-align:center;color:var(--muted);font-size:14px;font-weight:520}
-@media (max-width:520px){.lineup li{grid-template-columns:52px 1fr}.lineup .pos{display:none}.lineup .no{font-size:36px}}
+/* program:记分卡式节目表 —— 上半场典礼、七局伸展 = 休息、下半场舞蹈 */
+.program{max-width:760px;margin:0 auto;background:var(--paper);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;position:relative}
+.program::before{content:"";position:absolute;inset:0;border:2px dashed var(--line);border-radius:16px;margin:8px;pointer-events:none}
+.half-head{background:var(--board);color:#F4EDDD;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 26px;position:relative}
+.half-head .inn{font:400 13px Graduate,serif;letter-spacing:.16em;color:var(--led);text-shadow:0 0 10px color-mix(in srgb,var(--led) 50%,transparent)}
+.half-head h3{margin:2px 0 0;font:700 21px/1.3 MiSans,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+.half-head h3 small{font-weight:520;font-size:14px;opacity:.8;margin-left:8px}
+.half-head .score{font:400 30px/1 Graduate,serif;color:var(--led);background:#06130D;border-radius:8px;padding:6px 10px;min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
+.plays{list-style:none;margin:0;padding:6px 26px 14px}
+.plays li{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:16px;padding:14px 0;border-top:2px dashed var(--line)}
+.plays li:first-child{border-top:0}
+.plays .no{font:400 34px/1 Graduate,serif;color:var(--red);text-align:center}
+.plays h4{margin:0;font:700 19px/1.35 MiSans,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+.plays h4 small{display:block;font:520 14px/1.4 MiSans,"PingFang SC","Noto Sans SC",system-ui,sans-serif;color:var(--muted);margin-top:2px}
+.plays .tag{display:flex;align-items:center;gap:8px;font:400 12px Graduate,serif;letter-spacing:.12em;color:var(--muted)}
+.dia{width:26px;height:26px;flex:none}
+.dia rect{fill:none;stroke:var(--green);stroke-width:2}
+.dia .base{fill:var(--paper);stroke:var(--ink);stroke-width:1.5;transition:fill .3s}
+.plays li.in .dia .base{fill:var(--red)}
+.plays li.in .dia .b2{transition-delay:.15s}.plays li.in .dia .b3{transition-delay:.3s}.plays li.in .dia .b4{transition-delay:.45s}
+.plays .finale h4{color:var(--red-text)}
+.stretch{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;text-align:center;padding:18px 26px;border-block:3px dashed var(--line);
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--gold) 22%,var(--paper)) 0 14px,color-mix(in srgb,var(--gold) 10%,var(--paper)) 14px 28px)}
+.stretch .varsity{font-size:15px;letter-spacing:.14em}
+.stretch b{font:700 19px MiSans,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+.stretch small{color:var(--muted);font-weight:520;font-size:14px}
+.program-note{text-align:center;color:var(--muted);font-size:14px;font-weight:520;margin:16px 0 0}
+@media (max-width:520px){
+  .plays{padding-inline:18px}.half-head{padding:14px 18px}
+  .plays li{grid-template-columns:40px 1fr auto;gap:12px}.plays .no{font-size:28px}
+  .plays .tag span{display:none}
+  .half-head h3 small{display:block;margin:0}
+}
 
 /* venue */
 .venue{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;max-width:860px;margin:0 auto}
@@ -284,12 +308,28 @@ footer img{width:180px;margin:0 auto 10px}
   </div>
 </section>
 
-<section class="wrap" aria-labelledby="lineup-title">
-  <div class="sec-title"><span class="t-label">TONIGHT’S LINEUP</span><h2 id="lineup-title">THE LINEUP<span class="cn">今晚的阵容</span></h2></div>
-  <ol class="lineup">
-    <li class="reveal"><span class="no">1</span><h3>毕业典礼<small>Graduation Ceremony · 为毕业的孩子们欢呼</small></h3><span class="pos">GRAD</span></li>
-    <li class="reveal"><span class="no">2</span><h3>游艺会 · 小朋友舞蹈表演<small>Concert · Dances performed by our children</small></h3><span class="pos">SHOW</span></li>
-  </ol>
+<section class="wrap" id="program" aria-labelledby="program-title" style="scroll-margin-top:20px">
+  <div class="sec-title"><span class="t-label">TONIGHT’S SCORECARD</span><h2 id="program-title">THE PROGRAM<span class="cn">节目表</span></h2></div>
+  <div class="program">
+    <div class="half-head"><div><span class="inn">TOP · 1ST HALF</span><h3>毕业典礼<small>Graduation Ceremony</small></h3></div><span class="score" aria-label="4 项">04</span></div>
+    <ol class="plays">
+      <li class="reveal"><span class="no">1</span><h4>颁发毕业证书予毕业宝宝<small>Presentation of graduation certificates</small></h4><span class="tag"><span>CAPS</span><svg class="dia" viewBox="0 0 26 26" aria-hidden="true"><rect x="6" y="6" width="14" height="14" transform="rotate(45 13 13)"/><rect class="base b1" x="10.5" y="20.5" width="5" height="5" transform="rotate(45 13 23)"/><rect class="base b2" x="20.5" y="10.5" width="5" height="5" transform="rotate(45 23 13)"/><rect class="base b3" x="10.5" y=".5" width="5" height="5" transform="rotate(45 13 3)"/><rect class="base b4" x=".5" y="10.5" width="5" height="5" transform="rotate(45 3 13)"/></svg></span></li>
+      <li class="reveal"><span class="no">2</span><h4>颁发各项奖项<small>Awards presentation</small></h4><span class="tag"><span>AWARDS</span><svg class="dia" viewBox="0 0 26 26" aria-hidden="true"><rect x="6" y="6" width="14" height="14" transform="rotate(45 13 13)"/><rect class="base b1" x="10.5" y="20.5" width="5" height="5" transform="rotate(45 13 23)"/><rect class="base b2" x="20.5" y="10.5" width="5" height="5" transform="rotate(45 23 13)"/><rect class="base b3" x="10.5" y=".5" width="5" height="5" transform="rotate(45 13 3)"/><rect class="base b4" x=".5" y="10.5" width="5" height="5" transform="rotate(45 3 13)"/></svg></span></li>
+      <li class="reveal"><span class="no">3</span><h4>毕业生献唱《再见》<small>Graduates sing “Goodbye”</small></h4><span class="tag"><span>SONG</span><svg class="dia" viewBox="0 0 26 26" aria-hidden="true"><rect x="6" y="6" width="14" height="14" transform="rotate(45 13 13)"/><rect class="base b1" x="10.5" y="20.5" width="5" height="5" transform="rotate(45 13 23)"/><rect class="base b2" x="20.5" y="10.5" width="5" height="5" transform="rotate(45 23 13)"/><rect class="base b3" x="10.5" y=".5" width="5" height="5" transform="rotate(45 13 3)"/><rect class="base b4" x=".5" y="10.5" width="5" height="5" transform="rotate(45 3 13)"/></svg></span></li>
+      <li class="reveal"><span class="no">4</span><h4>感谢老师和家长<small>A thank-you to teachers &amp; parents</small></h4><span class="tag"><span>THANKS</span><svg class="dia" viewBox="0 0 26 26" aria-hidden="true"><rect x="6" y="6" width="14" height="14" transform="rotate(45 13 13)"/><rect class="base b1" x="10.5" y="20.5" width="5" height="5" transform="rotate(45 13 23)"/><rect class="base b2" x="20.5" y="10.5" width="5" height="5" transform="rotate(45 23 13)"/><rect class="base b3" x="10.5" y=".5" width="5" height="5" transform="rotate(45 13 3)"/><rect class="base b4" x=".5" y="10.5" width="5" height="5" transform="rotate(45 3 13)"/></svg></span></li>
+    </ol>
+    <div class="stretch"><span class="varsity">7TH-INNING STRETCH</span><b>休息片刻</b><small>Short break</small></div>
+    <div class="half-head"><div><span class="inn">BOTTOM · 2ND HALF</span><h3>游艺会 · 舞蹈表演<small>Concert · Dances</small></h3></div><span class="score" aria-label="6 项">06</span></div>
+    <ol class="plays">
+      <li class="reveal"><span class="no">1</span><h4>Haaland<small>舞蹈 · Dance</small></h4><span class="tag"><span>DANCE</span><svg class="dia" viewBox="0 0 26 26" aria-hidden="true"><rect x="6" y="6" width="14" height="14" transform="rotate(45 13 13)"/><rect class="base b1" x="10.5" y="20.5" width="5" height="5" transform="rotate(45 13 23)"/><rect class="base b2" x="20.5" y="10.5" width="5" height="5" transform="rotate(45 23 13)"/><rect class="base b3" x="10.5" y=".5" width="5" height="5" transform="rotate(45 13 3)"/><rect class="base b4" x=".5" y="10.5" width="5" height="5" transform="rotate(45 3 13)"/></svg></span></li>
+      <li class="reveal"><span class="no">2</span><h4>数鸭子<small>舞蹈 · Dance</small></h4><span class="tag"><span>DANCE</span><svg class="dia" viewBox="0 0 26 26" aria-hidden="true"><rect x="6" y="6" width="14" height="14" transform="rotate(45 13 13)"/><rect class="base b1" x="10.5" y="20.5" width="5" height="5" transform="rotate(45 13 23)"/><rect class="base b2" x="20.5" y="10.5" width="5" height="5" transform="rotate(45 23 13)"/><rect class="base b3" x="10.5" y=".5" width="5" height="5" transform="rotate(45 13 3)"/><rect class="base b4" x=".5" y="10.5" width="5" height="5" transform="rotate(45 3 13)"/></svg></span></li>
+      <li class="reveal"><span class="no">3</span><h4>We Will Rock You<small>舞蹈 · Dance</small></h4><span class="tag"><span>DANCE</span><svg class="dia" viewBox="0 0 26 26" aria-hidden="true"><rect x="6" y="6" width="14" height="14" transform="rotate(45 13 13)"/><rect class="base b1" x="10.5" y="20.5" width="5" height="5" transform="rotate(45 13 23)"/><rect class="base b2" x="20.5" y="10.5" width="5" height="5" transform="rotate(45 23 13)"/><rect class="base b3" x="10.5" y=".5" width="5" height="5" transform="rotate(45 13 3)"/><rect class="base b4" x=".5" y="10.5" width="5" height="5" transform="rotate(45 3 13)"/></svg></span></li>
+      <li class="reveal"><span class="no">4</span><h4>宝贝!宝贝!<small>舞蹈 · Dance</small></h4><span class="tag"><span>DANCE</span><svg class="dia" viewBox="0 0 26 26" aria-hidden="true"><rect x="6" y="6" width="14" height="14" transform="rotate(45 13 13)"/><rect class="base b1" x="10.5" y="20.5" width="5" height="5" transform="rotate(45 13 23)"/><rect class="base b2" x="20.5" y="10.5" width="5" height="5" transform="rotate(45 23 13)"/><rect class="base b3" x="10.5" y=".5" width="5" height="5" transform="rotate(45 13 3)"/><rect class="base b4" x=".5" y="10.5" width="5" height="5" transform="rotate(45 3 13)"/></svg></span></li>
+      <li class="reveal"><span class="no">5</span><h4>功夫女孩<small>舞蹈 · Dance</small></h4><span class="tag"><span>DANCE</span><svg class="dia" viewBox="0 0 26 26" aria-hidden="true"><rect x="6" y="6" width="14" height="14" transform="rotate(45 13 13)"/><rect class="base b1" x="10.5" y="20.5" width="5" height="5" transform="rotate(45 13 23)"/><rect class="base b2" x="20.5" y="10.5" width="5" height="5" transform="rotate(45 23 13)"/><rect class="base b3" x="10.5" y=".5" width="5" height="5" transform="rotate(45 13 3)"/><rect class="base b4" x=".5" y="10.5" width="5" height="5" transform="rotate(45 3 13)"/></svg></span></li>
+      <li class="reveal finale"><span class="no">6</span><h4>大合唱 · Ikan Kekek<small>全体小朋友 · Grand finale chorus</small></h4><span class="tag"><span>FINALE</span><svg class="dia" viewBox="0 0 26 26" aria-hidden="true"><rect x="6" y="6" width="14" height="14" transform="rotate(45 13 13)"/><rect class="base b1" x="10.5" y="20.5" width="5" height="5" transform="rotate(45 13 23)"/><rect class="base b2" x="20.5" y="10.5" width="5" height="5" transform="rotate(45 23 13)"/><rect class="base b3" x="10.5" y=".5" width="5" height="5" transform="rotate(45 13 3)"/><rect class="base b4" x=".5" y="10.5" width="5" height="5" transform="rotate(45 3 13)"/></svg></span></li>
+    </ol>
+  </div>
+  <p class="program-note">节目顺序以当晚为准 · Program subject to change</p>
 </section>
 
 <section class="wrap" id="venue" aria-labelledby="venue-title" style="scroll-margin-top:20px">
